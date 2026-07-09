@@ -26,7 +26,6 @@ type Streak = {
 const STEPS_STORAGE_KEY = "next-one-steps";
 const CHECKIN_STORAGE_KEY = "next-one-checkin";
 const STREAK_STORAGE_KEY = "next-one-streak";
-
 const FEEDBACK_URL = "https://forms.gle/N3YUnxK4UjPy7q1G6";
 
 const initialSteps: Step[] = [
@@ -73,6 +72,13 @@ function getYesterdayKey() {
   return getDateKey(date);
 }
 
+function getStatusLabel(status: StepStatus) {
+  if (status === "pending") return "未着手";
+  if (status === "doing") return "進行中";
+  if (status === "done") return "完了";
+  return "あとで";
+}
+
 export default function Home() {
   const [steps, setSteps] = useState<Step[]>(initialSteps);
   const [checkIn, setCheckIn] = useState<CheckIn>(initialCheckIn);
@@ -80,6 +86,7 @@ export default function Home() {
   const [input, setInput] = useState("");
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [isListOpen, setIsListOpen] = useState(false);
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
 
   useEffect(() => {
     const savedSteps = localStorage.getItem(STEPS_STORAGE_KEY);
@@ -150,6 +157,11 @@ export default function Home() {
     steps.length === 0
       ? 0
       : Math.round((doneSteps.length / steps.length) * 100);
+
+  const isCheckInComplete =
+    checkIn.condition !== null &&
+    checkIn.mood !== null &&
+    checkIn.busyness !== null;
 
   const coachMessage = useMemo(() => {
     if (!checkIn.condition || !checkIn.mood || !checkIn.busyness) {
@@ -254,6 +266,12 @@ export default function Home() {
     setSteps((prev) => {
       const index = prev.findIndex((step) => step.id === id);
       const copied = [...prev];
+
+      copied[index] = {
+        ...copied[index],
+        status: "pending",
+      };
+
       copied.splice(index, 0, smallerStep);
       return copied;
     });
@@ -308,63 +326,94 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-[#f4f1ea] px-5 py-6 text-[#1f1f1f]">
       <div className="mx-auto flex min-h-[calc(100vh-48px)] max-w-md flex-col">
-        <header className="mb-6">
-          <p className="text-sm font-medium text-[#777]">Next One</p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight">
-            次の1個だけやる
-          </h1>
+        <header className="mb-5 flex items-start justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-[#777]">Next One</p>
+            <h1 className="mt-1 text-3xl font-bold tracking-tight">
+              次の1個だけやる
+            </h1>
+          </div>
+
+          <div className="shrink-0 rounded-2xl bg-white px-3 py-2 text-right shadow-sm">
+            <p className="text-lg font-bold">{streak.count}日</p>
+            <p className="text-xs font-bold text-[#777]">
+              {streak.returnedToday ? "復帰" : "継続"}
+            </p>
+          </div>
         </header>
 
-        <section className="mb-5 rounded-3xl bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-bold">使い方</h2>
-
-          <div className="mt-4 space-y-3 text-sm font-bold text-[#333]">
-            <p>1. 朝チェックインで今日の状態を選ぶ</p>
-            <p>2. やることを雑に追加する</p>
-            <p>3. 表示された「次の1個」だけ進める</p>
+        <section className="mb-5 rounded-3xl bg-[#1f1f1f] p-6 text-white shadow-sm">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-medium text-white/60">今やること</p>
+            <p className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white/70">
+              {isCheckInComplete ? "今日の方針設定済み" : "朝チェックイン未完了"}
+            </p>
           </div>
 
-          <p className="mt-4 text-sm text-[#777]">
-            タスクはこの端末のブラウザ内に保存されます。別のスマホやPCにはまだ同期されません。
-          </p>
+          {currentStep ? (
+            <>
+              <h2 className="mt-5 text-4xl font-bold leading-tight">
+                {currentStep.title}
+              </h2>
+
+              <p className="mt-4 text-sm text-white/60">
+                目安：{currentStep.minutes}分
+              </p>
+
+              <div className="mt-8 grid gap-3">
+                {currentStep.status !== "doing" && (
+                  <button
+                    onClick={() => updateStep(currentStep.id, "doing")}
+                    className="rounded-2xl bg-white px-4 py-4 text-base font-bold text-[#1f1f1f]"
+                  >
+                    開始する
+                  </button>
+                )}
+
+                <button
+                  onClick={() => updateStep(currentStep.id, "done")}
+                  className="rounded-2xl bg-[#a7f3d0] px-4 py-4 text-base font-bold text-[#064e3b]"
+                >
+                  できた
+                </button>
+
+                <button
+                  onClick={() => makeSmaller(currentStep.id)}
+                  className="rounded-2xl bg-white/10 px-4 py-4 text-base font-bold text-white"
+                >
+                  小さくする
+                </button>
+
+                <button
+                  onClick={() => moveLater(currentStep.id)}
+                  className="rounded-2xl bg-white/10 px-4 py-4 text-base font-bold text-white"
+                >
+                  あとで
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="mt-10">
+              <h2 className="text-3xl font-bold">今日はここまで</h2>
+              <p className="mt-4 text-white/60">
+                残りのタスクはありません。
+              </p>
+            </div>
+          )}
         </section>
 
         <section className="mb-5 rounded-3xl bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-bold">フィードバック</h2>
-
-          <p className="mt-2 text-sm text-[#777]">
-            使ってみて分かりにくい点や、追加してほしい機能があれば送ってください。
-          </p>
-
-          <a
-            href={FEEDBACK_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-4 block rounded-2xl bg-[#1f1f1f] px-4 py-4 text-center text-base font-bold text-white"
-          >
-            感想を送る
-          </a>
-        </section>
-
-        <section className="mb-5 rounded-3xl bg-[#1f1f1f] p-5 text-white shadow-sm">
-          <p className="text-sm font-medium text-white/60">
-            朝アプリを開いた
-          </p>
-
-          <div className="mt-3 flex items-end justify-between">
-            <div>
-              <p className="text-4xl font-bold">{streak.count}日</p>
-              <p className="mt-1 text-sm text-white/60">連続ストリーク</p>
-            </div>
-
-            <div className="rounded-2xl bg-white/10 px-4 py-3 text-sm font-bold">
-              {streak.returnedToday ? "復帰成功" : "継続中"}
-            </div>
+          <div className="mb-4 flex items-center justify-between">
+            <p className="text-sm font-semibold text-[#777]">今日の進捗</p>
+            <p className="text-sm font-bold">{progress}%</p>
           </div>
 
-          <p className="mt-4 text-sm text-white/70">
-            完璧に動く必要はありません。今日アプリを開けた時点で戻れています。
-          </p>
+          <div className="h-3 overflow-hidden rounded-full bg-[#eee]">
+            <div
+              className="h-full rounded-full bg-[#222]"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
         </section>
 
         <section className="mb-5 rounded-3xl bg-white p-5 shadow-sm">
@@ -464,78 +513,9 @@ export default function Home() {
         </section>
 
         <section className="mb-5 rounded-3xl bg-white p-5 shadow-sm">
-          <div className="mb-4 flex items-center justify-between">
-            <p className="text-sm font-semibold text-[#777]">今日の進捗</p>
-            <p className="text-sm font-bold">{progress}%</p>
-          </div>
-
-          <div className="h-3 overflow-hidden rounded-full bg-[#eee]">
-            <div
-              className="h-full rounded-full bg-[#222]"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-        </section>
-
-        <section className="mb-5 flex-1 rounded-3xl bg-[#1f1f1f] p-6 text-white shadow-sm">
-          <p className="text-sm font-medium text-white/60">今やること</p>
-
-          {currentStep ? (
-            <>
-              <h2 className="mt-5 text-4xl font-bold leading-tight">
-                {currentStep.title}
-              </h2>
-
-              <p className="mt-4 text-sm text-white/60">
-                目安：{currentStep.minutes}分
-              </p>
-
-              <div className="mt-8 grid gap-3">
-                {currentStep.status !== "doing" && (
-                  <button
-                    onClick={() => updateStep(currentStep.id, "doing")}
-                    className="rounded-2xl bg-white px-4 py-4 text-base font-bold text-[#1f1f1f]"
-                  >
-                    開始する
-                  </button>
-                )}
-
-                <button
-                  onClick={() => updateStep(currentStep.id, "done")}
-                  className="rounded-2xl bg-[#a7f3d0] px-4 py-4 text-base font-bold text-[#064e3b]"
-                >
-                  できた
-                </button>
-
-                <button
-                  onClick={() => makeSmaller(currentStep.id)}
-                  className="rounded-2xl bg-white/10 px-4 py-4 text-base font-bold text-white"
-                >
-                  小さくする
-                </button>
-
-                <button
-                  onClick={() => moveLater(currentStep.id)}
-                  className="rounded-2xl bg-white/10 px-4 py-4 text-base font-bold text-white"
-                >
-                  あとで
-                </button>
-              </div>
-            </>
-          ) : (
-            <div className="mt-10">
-              <h2 className="text-3xl font-bold">今日はここまで</h2>
-              <p className="mt-4 text-white/60">
-                残りのタスクはありません。
-              </p>
-            </div>
-          )}
-        </section>
-
-        <section className="mb-5 rounded-3xl bg-white p-5 shadow-sm">
           <h3 className="text-lg font-bold">やることを雑に追加</h3>
           <p className="mt-1 text-sm text-[#777]">
-            1行に1つずつ書いてください。
+            1行に1つずつ書いてください。入力後、自動で小さい行動に分解します。
           </p>
 
           <textarea
@@ -582,11 +562,7 @@ export default function Home() {
                         <div>
                           <p className="font-bold">{step.title}</p>
                           <p className="mt-1 text-sm text-[#777]">
-                            状態：
-                            {step.status === "pending" && "未着手"}
-                            {step.status === "doing" && "進行中"}
-                            {step.status === "done" && "完了"}
-                            {step.status === "later" && "あとで"} / 目安：
+                            状態：{getStatusLabel(step.status)} / 目安：
                             {step.minutes}分
                           </p>
                         </div>
@@ -610,7 +586,7 @@ export default function Home() {
           )}
         </section>
 
-        <section className="mb-8 rounded-3xl bg-white p-5 shadow-sm">
+        <section className="mb-5 rounded-3xl bg-white p-5 shadow-sm">
           <button
             onClick={() => setIsReviewOpen((prev) => !prev)}
             className="w-full rounded-2xl bg-[#1f1f1f] px-4 py-4 text-base font-bold text-white"
@@ -677,6 +653,48 @@ export default function Home() {
               </div>
             </div>
           )}
+        </section>
+
+        <section className="mb-5 rounded-3xl bg-white p-5 shadow-sm">
+          <button
+            onClick={() => setIsGuideOpen((prev) => !prev)}
+            className="w-full rounded-2xl bg-[#eee] px-4 py-4 text-base font-bold text-[#333]"
+          >
+            使い方を開く
+          </button>
+
+          {isGuideOpen && (
+            <div className="mt-5">
+              <h2 className="text-lg font-bold">使い方</h2>
+
+              <div className="mt-4 space-y-3 text-sm font-bold text-[#333]">
+                <p>1. 朝チェックインで今日の状態を選ぶ</p>
+                <p>2. やることを雑に追加する</p>
+                <p>3. 表示された「次の1個」だけ進める</p>
+              </div>
+
+              <p className="mt-4 text-sm text-[#777]">
+                タスクはこの端末のブラウザ内に保存されます。別のスマホやPCにはまだ同期されません。
+              </p>
+            </div>
+          )}
+        </section>
+
+        <section className="mb-8 rounded-3xl bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-bold">フィードバック</h2>
+
+          <p className="mt-2 text-sm text-[#777]">
+            使ってみて分かりにくい点や、追加してほしい機能があれば送ってください。
+          </p>
+
+          <a
+            href={FEEDBACK_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-4 block rounded-2xl bg-[#1f1f1f] px-4 py-4 text-center text-base font-bold text-white"
+          >
+            感想を送る
+          </a>
         </section>
       </div>
     </main>
