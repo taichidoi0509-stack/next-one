@@ -27,6 +27,8 @@ const STEPS_STORAGE_KEY = "next-one-steps";
 const CHECKIN_STORAGE_KEY = "next-one-checkin";
 const STREAK_STORAGE_KEY = "next-one-streak";
 
+const FEEDBACK_URL = "https://forms.gle/N3YUnxK4UjPy7q1G6";
+
 const initialSteps: Step[] = [
   {
     id: "first-1",
@@ -54,23 +56,21 @@ const initialStreak: Streak = {
   returnedToday: false,
 };
 
-function getTodayKey() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
+function getDateKey(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+function getTodayKey() {
+  return getDateKey(new Date());
 }
 
 function getYesterdayKey() {
   const date = new Date();
   date.setDate(date.getDate() - 1);
-
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
+  return getDateKey(date);
 }
 
 export default function Home() {
@@ -146,9 +146,10 @@ export default function Home() {
   const doneSteps = steps.filter((step) => step.status === "done");
   const remainingSteps = steps.filter((step) => step.status !== "done");
 
-  const doneCount = doneSteps.length;
   const progress =
-    steps.length === 0 ? 0 : Math.round((doneCount / steps.length) * 100);
+    steps.length === 0
+      ? 0
+      : Math.round((doneSteps.length / steps.length) * 100);
 
   const coachMessage = useMemo(() => {
     if (!checkIn.condition || !checkIn.mood || !checkIn.busyness) {
@@ -235,14 +236,7 @@ export default function Home() {
 
   function updateStep(id: string, status: StepStatus) {
     setSteps((prev) =>
-      prev.map((step) =>
-        step.id === id
-          ? {
-              ...step,
-              status,
-            }
-          : step
-      )
+      prev.map((step) => (step.id === id ? { ...step, status } : step))
     );
   }
 
@@ -335,10 +329,28 @@ export default function Home() {
           </p>
         </section>
 
+        <section className="mb-5 rounded-3xl bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-bold">フィードバック</h2>
+
+          <p className="mt-2 text-sm text-[#777]">
+            使ってみて分かりにくい点や、追加してほしい機能があれば送ってください。
+          </p>
+
+          <a
+            href={FEEDBACK_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-4 block rounded-2xl bg-[#1f1f1f] px-4 py-4 text-center text-base font-bold text-white"
+          >
+            感想を送る
+          </a>
+        </section>
+
         <section className="mb-5 rounded-3xl bg-[#1f1f1f] p-5 text-white shadow-sm">
           <p className="text-sm font-medium text-white/60">
             朝アプリを開いた
           </p>
+
           <div className="mt-3 flex items-end justify-between">
             <div>
               <p className="text-4xl font-bold">{streak.count}日</p>
@@ -364,126 +376,84 @@ export default function Home() {
           <div className="mt-5">
             <p className="mb-2 text-sm font-bold text-[#555]">体調</p>
             <div className="grid grid-cols-3 gap-2">
-              <button
-                onClick={() =>
-                  setCheckIn((prev) => ({ ...prev, condition: "tired" }))
-                }
-                className={`rounded-2xl px-3 py-3 text-sm font-bold ${
-                  checkIn.condition === "tired"
-                    ? "bg-[#1f1f1f] text-white"
-                    : "bg-[#eee] text-[#333]"
-                }`}
-              >
-                眠い
-              </button>
-              <button
-                onClick={() =>
-                  setCheckIn((prev) => ({ ...prev, condition: "normal" }))
-                }
-                className={`rounded-2xl px-3 py-3 text-sm font-bold ${
-                  checkIn.condition === "normal"
-                    ? "bg-[#1f1f1f] text-white"
-                    : "bg-[#eee] text-[#333]"
-                }`}
-              >
-                普通
-              </button>
-              <button
-                onClick={() =>
-                  setCheckIn((prev) => ({ ...prev, condition: "good" }))
-                }
-                className={`rounded-2xl px-3 py-3 text-sm font-bold ${
-                  checkIn.condition === "good"
-                    ? "bg-[#1f1f1f] text-white"
-                    : "bg-[#eee] text-[#333]"
-                }`}
-              >
-                元気
-              </button>
+              {[
+                ["tired", "眠い"],
+                ["normal", "普通"],
+                ["good", "元気"],
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  onClick={() =>
+                    setCheckIn((prev) => ({
+                      ...prev,
+                      condition: value as CheckIn["condition"],
+                    }))
+                  }
+                  className={`rounded-2xl px-3 py-3 text-sm font-bold ${
+                    checkIn.condition === value
+                      ? "bg-[#1f1f1f] text-white"
+                      : "bg-[#eee] text-[#333]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
 
           <div className="mt-5">
             <p className="mb-2 text-sm font-bold text-[#555]">気分</p>
             <div className="grid grid-cols-3 gap-2">
-              <button
-                onClick={() =>
-                  setCheckIn((prev) => ({ ...prev, mood: "low" }))
-                }
-                className={`rounded-2xl px-3 py-3 text-sm font-bold ${
-                  checkIn.mood === "low"
-                    ? "bg-[#1f1f1f] text-white"
-                    : "bg-[#eee] text-[#333]"
-                }`}
-              >
-                低い
-              </button>
-              <button
-                onClick={() =>
-                  setCheckIn((prev) => ({ ...prev, mood: "normal" }))
-                }
-                className={`rounded-2xl px-3 py-3 text-sm font-bold ${
-                  checkIn.mood === "normal"
-                    ? "bg-[#1f1f1f] text-white"
-                    : "bg-[#eee] text-[#333]"
-                }`}
-              >
-                普通
-              </button>
-              <button
-                onClick={() =>
-                  setCheckIn((prev) => ({ ...prev, mood: "high" }))
-                }
-                className={`rounded-2xl px-3 py-3 text-sm font-bold ${
-                  checkIn.mood === "high"
-                    ? "bg-[#1f1f1f] text-white"
-                    : "bg-[#eee] text-[#333]"
-                }`}
-              >
-                高い
-              </button>
+              {[
+                ["low", "低い"],
+                ["normal", "普通"],
+                ["high", "高い"],
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  onClick={() =>
+                    setCheckIn((prev) => ({
+                      ...prev,
+                      mood: value as CheckIn["mood"],
+                    }))
+                  }
+                  className={`rounded-2xl px-3 py-3 text-sm font-bold ${
+                    checkIn.mood === value
+                      ? "bg-[#1f1f1f] text-white"
+                      : "bg-[#eee] text-[#333]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
 
           <div className="mt-5">
             <p className="mb-2 text-sm font-bold text-[#555]">忙しさ</p>
             <div className="grid grid-cols-3 gap-2">
-              <button
-                onClick={() =>
-                  setCheckIn((prev) => ({ ...prev, busyness: "light" }))
-                }
-                className={`rounded-2xl px-3 py-3 text-sm font-bold ${
-                  checkIn.busyness === "light"
-                    ? "bg-[#1f1f1f] text-white"
-                    : "bg-[#eee] text-[#333]"
-                }`}
-              >
-                軽い
-              </button>
-              <button
-                onClick={() =>
-                  setCheckIn((prev) => ({ ...prev, busyness: "normal" }))
-                }
-                className={`rounded-2xl px-3 py-3 text-sm font-bold ${
-                  checkIn.busyness === "normal"
-                    ? "bg-[#1f1f1f] text-white"
-                    : "bg-[#eee] text-[#333]"
-                }`}
-              >
-                普通
-              </button>
-              <button
-                onClick={() =>
-                  setCheckIn((prev) => ({ ...prev, busyness: "heavy" }))
-                }
-                className={`rounded-2xl px-3 py-3 text-sm font-bold ${
-                  checkIn.busyness === "heavy"
-                    ? "bg-[#1f1f1f] text-white"
-                    : "bg-[#eee] text-[#333]"
-                }`}
-              >
-                重い
-              </button>
+              {[
+                ["light", "軽い"],
+                ["normal", "普通"],
+                ["heavy", "重い"],
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  onClick={() =>
+                    setCheckIn((prev) => ({
+                      ...prev,
+                      busyness: value as CheckIn["busyness"],
+                    }))
+                  }
+                  className={`rounded-2xl px-3 py-3 text-sm font-bold ${
+                    checkIn.busyness === value
+                      ? "bg-[#1f1f1f] text-white"
+                      : "bg-[#eee] text-[#333]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
 
