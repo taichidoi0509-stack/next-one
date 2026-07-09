@@ -321,6 +321,20 @@ export default function Home() {
           </h1>
         </header>
 
+        <section className="mb-5 rounded-3xl bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-bold">使い方</h2>
+
+          <div className="mt-4 space-y-3 text-sm font-bold text-[#333]">
+            <p>1. 朝チェックインで今日の状態を選ぶ</p>
+            <p>2. やることを雑に追加する</p>
+            <p>3. 表示された「次の1個」だけ進める</p>
+          </div>
+
+          <p className="mt-4 text-sm text-[#777]">
+            タスクはこの端末のブラウザ内に保存されます。別のスマホやPCにはまだ同期されません。
+          </p>
+        </section>
+
         <section className="mb-5 rounded-3xl bg-[#1f1f1f] p-5 text-white shadow-sm">
           <p className="text-sm font-medium text-white/60">
             朝アプリを開いた
