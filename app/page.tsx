@@ -79,6 +79,7 @@ export default function Home() {
   const [streak, setStreak] = useState<Streak>(initialStreak);
   const [input, setInput] = useState("");
   const [isReviewOpen, setIsReviewOpen] = useState(false);
+  const [isListOpen, setIsListOpen] = useState(false);
 
   useEffect(() => {
     const savedSteps = localStorage.getItem(STEPS_STORAGE_KEY);
@@ -169,68 +170,68 @@ export default function Home() {
     return "今日は通常運転です。次の1個だけ進めます。";
   }, [checkIn]);
 
-function addSteps() {
-  const titles = input
-    .split("\n")
-    .map((text) => text.trim())
-    .filter(Boolean);
+  function addSteps() {
+    const titles = input
+      .split("\n")
+      .map((text) => text.trim())
+      .filter(Boolean);
 
-  if (titles.length === 0) return;
+    if (titles.length === 0) return;
 
-  const newSteps: Step[] = titles.flatMap((title) => {
-    let smallActions: string[] = [];
+    const newSteps: Step[] = titles.flatMap((title) => {
+      let smallActions: string[] = [];
 
-    if (title.includes("研究") || title.includes("解析")) {
-      smallActions = [
-        "研究用のファイルを開く",
-        "対象データを1つだけ選ぶ",
-        "結果を確認する",
-        "気づいたことを1行メモする",
-      ];
-    } else if (title.includes("レポート")) {
-      smallActions = [
-        "提出条件を確認する",
-        "見出しを1つ作る",
-        "本文を5分だけ書く",
-        "保存する",
-      ];
-    } else if (title.includes("洗濯")) {
-      smallActions = [
-        "洗濯物を洗濯機に入れる",
-        "洗剤を入れる",
-        "洗濯機を回す",
-      ];
-    } else if (title.includes("ジム") || title.includes("筋トレ")) {
-      smallActions = [
-        "ジムに行く準備をする",
-        "家を出る",
-        "最初の1種目だけ始める",
-      ];
-    } else if (title.includes("メール") || title.includes("返信")) {
-      smallActions = [
-        "返信するメールを開く",
-        "1文だけ下書きする",
-        "送信前に確認する",
-        "送信する",
-      ];
-    } else {
-      smallActions = [
-        `${title}を始める準備をする`,
-        `${title}を5分だけ進める`,
-      ];
-    }
+      if (title.includes("研究") || title.includes("解析")) {
+        smallActions = [
+          "研究用のファイルを開く",
+          "対象データを1つだけ選ぶ",
+          "結果を確認する",
+          "気づいたことを1行メモする",
+        ];
+      } else if (title.includes("レポート")) {
+        smallActions = [
+          "提出条件を確認する",
+          "見出しを1つ作る",
+          "本文を5分だけ書く",
+          "保存する",
+        ];
+      } else if (title.includes("洗濯")) {
+        smallActions = [
+          "洗濯物を洗濯機に入れる",
+          "洗剤を入れる",
+          "洗濯機を回す",
+        ];
+      } else if (title.includes("ジム") || title.includes("筋トレ")) {
+        smallActions = [
+          "ジムに行く準備をする",
+          "家を出る",
+          "最初の1種目だけ始める",
+        ];
+      } else if (title.includes("メール") || title.includes("返信")) {
+        smallActions = [
+          "返信するメールを開く",
+          "1文だけ下書きする",
+          "送信前に確認する",
+          "送信する",
+        ];
+      } else {
+        smallActions = [
+          `${title}を始める準備をする`,
+          `${title}を5分だけ進める`,
+        ];
+      }
 
-    return smallActions.map((action, index) => ({
-      id: crypto.randomUUID(),
-      title: action,
-      minutes: index === 0 ? 1 : 5,
-      status: "pending" as StepStatus,
-    }));
-  });
+      return smallActions.map((action, index) => ({
+        id: crypto.randomUUID(),
+        title: action,
+        minutes: index === 0 ? 1 : 5,
+        status: "pending" as StepStatus,
+      }));
+    });
 
-  setSteps((prev) => [...prev, ...newSteps]);
-  setInput("");
-}
+    setSteps((prev) => [...prev, ...newSteps]);
+    setInput("");
+  }
 
   function updateStep(id: string, status: StepStatus) {
     setSteps((prev) =>
@@ -274,6 +275,10 @@ function addSteps() {
     });
   }
 
+  function deleteStep(id: string) {
+    setSteps((prev) => prev.filter((step) => step.id !== id));
+  }
+
   function sendRemainingToTomorrow() {
     const tomorrowSteps = remainingSteps.map((step) => ({
       ...step,
@@ -293,6 +298,7 @@ function addSteps() {
     setCheckIn(initialCheckIn);
     setInput("");
     setIsReviewOpen(false);
+    setIsListOpen(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -301,6 +307,7 @@ function addSteps() {
     setCheckIn(initialCheckIn);
     setInput("");
     setIsReviewOpen(false);
+    setIsListOpen(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -315,7 +322,9 @@ function addSteps() {
         </header>
 
         <section className="mb-5 rounded-3xl bg-[#1f1f1f] p-5 text-white shadow-sm">
-          <p className="text-sm font-medium text-white/60">朝アプリを開いた</p>
+          <p className="text-sm font-medium text-white/60">
+            朝アプリを開いた
+          </p>
           <div className="mt-3 flex items-end justify-between">
             <div>
               <p className="text-4xl font-bold">{streak.count}日</p>
@@ -569,6 +578,54 @@ function addSteps() {
           </div>
         </section>
 
+        <section className="mb-5 rounded-3xl bg-white p-5 shadow-sm">
+          <button
+            onClick={() => setIsListOpen((prev) => !prev)}
+            className="w-full rounded-2xl bg-[#eee] px-4 py-4 text-base font-bold text-[#333]"
+          >
+            今日のタスク一覧を開く
+          </button>
+
+          {isListOpen && (
+            <div className="mt-5">
+              <h3 className="text-xl font-bold">今日のタスク一覧</h3>
+
+              {steps.length > 0 ? (
+                <ul className="mt-4 space-y-3">
+                  {steps.map((step) => (
+                    <li key={step.id} className="rounded-2xl bg-[#f4f1ea] p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="font-bold">{step.title}</p>
+                          <p className="mt-1 text-sm text-[#777]">
+                            状態：
+                            {step.status === "pending" && "未着手"}
+                            {step.status === "doing" && "進行中"}
+                            {step.status === "done" && "完了"}
+                            {step.status === "later" && "あとで"} / 目安：
+                            {step.minutes}分
+                          </p>
+                        </div>
+
+                        <button
+                          onClick={() => deleteStep(step.id)}
+                          className="shrink-0 rounded-xl bg-white px-3 py-2 text-sm font-bold text-[#b91c1c]"
+                        >
+                          削除
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-4 text-sm text-[#777]">
+                  タスクはありません。
+                </p>
+              )}
+            </div>
+          )}
+        </section>
+
         <section className="mb-8 rounded-3xl bg-white p-5 shadow-sm">
           <button
             onClick={() => setIsReviewOpen((prev) => !prev)}
@@ -600,7 +657,9 @@ function addSteps() {
               </div>
 
               <div className="mt-4 rounded-2xl bg-[#f4f1ea] p-4">
-                <p className="text-sm font-bold text-[#555]">残っていること</p>
+                <p className="text-sm font-bold text-[#555]">
+                  残っていること
+                </p>
 
                 {remainingSteps.length > 0 ? (
                   <ul className="mt-3 space-y-2">
