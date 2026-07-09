@@ -1,0 +1,17 @@
+{
+  "name": "Next One",
+  "short_name": "Next One",
+  "description": "次の1個だけ進めるAI実行コーチ",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f1ea",
+  "theme_color": "#1f1f1f",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/next.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
